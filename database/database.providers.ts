@@ -24,4 +24,24 @@ export const databaseProviders = [
       return dataSource.initialize();
     },
   },
+  {
+    provide: 'ARTICLE_REPOSITORY',
+    useFactory: (dataSource: DataSource) => dataSource.getRepository(Article),
+    inject: ['DATA_SOURCE'],
+  },
+  {
+    provide: 'TAG_REPOSITORY',
+    useFactory: (dataSource: DataSource) => dataSource.getRepository(Tag),
+    inject: ['DATA_SOURCE'],
+  },
+  {
+    provide: 'CATEGORY_REPOSITORY',
+    useFactory: (dataSource: DataSource) => dataSource.getRepository(Category),
+    inject: ['DATA_SOURCE'],
+  },
+  {
+    provide: 'USER_REPOSITORY',
+    useFactory: (dataSource: DataSource) => dataSource.getRepository(User),
+    inject: ['DATA_SOURCE'],
+  },
 ];

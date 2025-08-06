@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { VersioningType } from '@nestjs/common';
+import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 async function bootstrap() {
   const env = process.env.NODE_ENV;
@@ -23,6 +23,13 @@ async function bootstrap() {
     SwaggerModule.setup('docs', app, documentFactory);
   }
   app.enableCors();
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true, // enlève les champs inconnus
+      forbidNonWhitelisted: true, // lève une erreur si un champ inconnu est présent
+      transform: true, // transforme le payload en DTO automatiquement
+    }),
+  );
   await app.listen(process.env.PORT ?? 3000);
 }
 bootstrap();
