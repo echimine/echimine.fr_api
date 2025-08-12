@@ -32,8 +32,8 @@ export class CreateArticleDto {
   @IsNotEmpty()
   categoryId: string;
 
-  @IsArray()
-  @ArrayNotEmpty()
+  // @IsArray()
+  // @ArrayNotEmpty()
   @IsString({ each: true })
   tags: string[];
 

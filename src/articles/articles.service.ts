@@ -6,6 +6,8 @@ import { Article } from 'database/entities/article.entity';
 import { Category } from 'database/entities/category.entity';
 import { Tag } from 'database/entities/tag.entity';
 import { User } from 'database/entities/user.entity';
+import * as fs from 'fs';
+import * as path from 'path';
 
 @Injectable()
 export class ArticlesService {
@@ -38,6 +40,7 @@ export class ArticlesService {
       }
     }
 
+    // Création de l'article avec les chemins des fichiers
     const article = this.articleRepository.create({
       ...createArticleDto,
       user: { id: userId } as User,
@@ -45,16 +48,18 @@ export class ArticlesService {
         ? ({ id: createArticleDto.categoryId } as Category)
         : undefined,
       tags,
+      pathImg: createArticleDto.pathImg,
+      pathVignette: createArticleDto.pathVignette,
     });
 
-    // 1. On sauvegarde l'article
     const savedArticle = await this.articleRepository.save(article);
 
-    // 2. On le recharge avec les relations pour inclure le nom de la catégorie
-    return this.articleRepository.findOne({
-      where: { id: savedArticle.id },
-      relations: ['category', 'tags', 'user'], // inclut les objets liés
-    });
+    return { message: 'Article créé avec succès', id: savedArticle.id };
+
+    // return this.articleRepository.findOneOrFail({
+    //   where: { id: savedArticle.id },
+    //   relations: ['category', 'tags', 'user'],
+    // });
   }
 
   async findAll() {
@@ -67,7 +72,6 @@ export class ArticlesService {
       order: { createdAt: 'ASC' },
     });
 
-    // 3. Retour propre
     return {
       message: `Il y a ${count} articles en tout dans la base.`,
       count,
@@ -76,7 +80,8 @@ export class ArticlesService {
   }
 
   findOne(id: string) {
-    return this.articleRepository.findOne({
+    console.log(id);
+    return this.articleRepository.findOneOrFail({
       where: { id },
       relations: ['category', 'tags', 'user'],
     });
@@ -86,73 +91,38 @@ export class ArticlesService {
     id: string,
     updateArticleDto: UpdateArticleDto,
   ): Promise<Article> {
-    const article = await this.articleRepository.findOne({
+    const article = await this.articleRepository.findOneOrFail({
+      where: { id },
+    });
+
+    // Mise à jour des champs
+    if (updateArticleDto.pathImg) {
+      article.pathImg = updateArticleDto.pathImg;
+    }
+    if (updateArticleDto.pathVignette) {
+      article.pathVignette = updateArticleDto.pathVignette;
+    }
+
+    Object.assign(article, updateArticleDto);
+
+    // Sauvegarde des modifications
+    await this.articleRepository.save(article);
+
+    return this.articleRepository.findOneOrFail({
       where: { id },
       relations: ['category', 'tags', 'user'],
     });
-    if (!article) {
-      throw new NotFoundException(`Article avec id ${id} non trouvé`);
-    }
-
-    if (updateArticleDto.categoryId) {
-      const category = await this.categoryRepository.findOne({
-        where: { id: updateArticleDto.categoryId },
-      });
-      if (!category) {
-        throw new NotFoundException(
-          `Catégorie avec id ${updateArticleDto.categoryId} non trouvée`,
-        );
-      }
-      article.category = category;
-    }
-
-    if (updateArticleDto.tags && updateArticleDto.tags.length > 0) {
-      const tags = await this.tagRepository.find({
-        where: { name: In(updateArticleDto.tags) },
-      });
-
-      if (tags.length !== updateArticleDto.tags.length) {
-        throw new NotFoundException(
-          `Un ou plusieurs tags fournis sont invalides`,
-        );
-      }
-      article.tags = tags;
-    }
-
-    if (updateArticleDto.userId) {
-      const user = await this.userRepository.findOne({
-        where: { id: updateArticleDto.userId },
-      });
-      if (!user) {
-        throw new NotFoundException(
-          `Utilisateur avec id ${updateArticleDto.userId} non trouvé`,
-        );
-      }
-      article.user = user;
-    }
-
-    Object.assign(article, {
-      name: updateArticleDto.name ?? article.name,
-      description: updateArticleDto.description ?? article.description,
-      pathImg: updateArticleDto.pathImg ?? article.pathImg,
-      pathVignette: updateArticleDto.pathVignette ?? article.pathVignette,
-      nbrLikes: updateArticleDto.nbrLikes ?? article.nbrLikes,
-      nbrViews: updateArticleDto.nbrViews ?? article.nbrViews,
-    });
-
-    return await this.articleRepository.save(article);
   }
 
   async remove(id: string): Promise<{ message: string }> {
-    const article = await this.articleRepository.findOne({ where: { id } });
+    console.log(id);
+    const article = await this.articleRepository.findOneOrFail({
+      where: { id },
+    });
 
-    if (!article) {
-      throw new NotFoundException(`Article avec l'id ${id} non trouvé`);
-    }
-
+    // Suppression de l'article de la base de données
     await this.articleRepository.remove(article);
-    return {
-      message: `L'article "${article.name}" a été supprimé avec succès`,
-    };
+
+    return { message: 'Article supprimé avec succès' };
   }
 }
